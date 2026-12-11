@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wacko</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --text: #222;
+    --muted: #888;
+    --line: #e4e0da;
+    --accent: #b5452b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514;
+      --text: #e8e4de;
+      --muted: #8a857d;
+      --line: #2e2c29;
+      --accent: #e07a5f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.7;
+    font-size: 18px;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 56px 20px 80px;
+  }
+  header { margin-bottom: 48px; }
+  h1 {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: 0.02em;
+  }
+  .tagline {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-style: italic;
+    font-size: 0.95rem;
+  }
+  article {
+    padding: 28px 0;
+    border-top: 1px solid var(--line);
+  }
+  time {
+    display: block;
+    color: var(--accent);
+    font-family: system-ui, sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  article h2 {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+  }
+  article p { margin: 0 0 1em; }
+  footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: system-ui, sans-serif;
+    font-size: 0.8rem;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Wacko</h1>
+    <p class="tagline">Notes, thoughts, and things in passing.</p>
+  </header>
+
+  <main>
+
+    <!-- NEW ENTRIES GO HERE, newest first. Copy one <article> block and edit it. -->
+
+    <article>
+      <time datetime="2026-12-11">11 December 2026</time>
+      <h2>First entry</h2>
+      <p>This is my little corner of the internet. Anyone can read it; only I can write in it.</p>
+      <p>Replace this text with whatever you like.</p>
+    </article>
+
+    <!-- END OF ENTRIES -->
+
+  </main>
+
+  <footer>&copy; <span id="y"></span> Wacko.in</footer>
+
+</div>
+<script>document.getElementById("y").textContent = new Date().getFullYear();</script>
+</body>
+</html>

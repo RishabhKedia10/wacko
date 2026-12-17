@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wacko</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf8f5;
+    --text: #222;
+    --muted: #888;
+    --line: #e4e0da;
+    --accent: #b5452b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514;
+      --text: #e8e4de;
+      --muted: #8a857d;
+      --line: #2e2c29;
+      --accent: #e07a5f;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.7;
+    font-size: 18px;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 56px 20px 80px;
+  }
+  article {
+    padding: 28px 0;
+    border-top: 1px solid var(--line);
+  }
+  time {
+    display: block;
+    color: var(--accent);
+    font-family: system-ui, sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  article h2 { margin: 0 0 10px; font-size: 1.25rem; }
+  .body { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .empty { color: var(--muted); font-style: italic; }
+  footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: system-ui, sans-serif;
+    font-size: 0.8rem;
+  }
+  footer a { color: var(--muted); }
+
+  /* edit mode */
+  .adminbar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap;
+    margin-bottom: 24px; padding: 10px 14px;
+    border: 1px solid var(--line); border-radius: 8px;
+    font-family: system-ui, sans-serif; font-size: 0.85rem; color: var(--muted);
+  }
+  button {
+    font-family: system-ui, sans-serif; font-size: 0.85rem;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px;
+    background: transparent; color: var(--text); cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { color: #fff; opacity: 0.9; }
+  input, textarea {
+    font: inherit; color: var(--text); background: transparent;
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 8px 10px; width: 100%;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; line-height: 1.6; min-height: 120px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .row input {
+    width: auto; flex: 1; min-width: 130px;
+    font-family: system-ui, sans-serif; font-size: 0.9rem;
+  }
+  .titlein { margin-bottom: 10px; font-size: 1.1rem; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .actions .spacer { flex: 1; }
+
+  /* login */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 24px; width: 100%; max-width: 340px;
+    font-family: system-ui, sans-serif; font-size: 0.9rem;
+  }
+  .card h3 { margin: 0 0 14px; font-size: 1rem; }
+  .card input { margin-bottom: 10px; }
+  .err { color: var(--accent); min-height: 1.2em; margin: 0 0 8px; font-size: 0.8rem; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--text); color: var(--bg);
+    padding: 8px 16px; border-radius: 20px;
+    font-family: system-ui, sans-serif; font-size: 0.85rem; max-width: 90%;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="adminbar" class="adminbar" hidden>
+    <span>Edit mode</span>
+    <span>
+      <button id="importBtn" hidden>Import old entries</button>
+      <button id="newBtn" class="primary">+ New entry</button>
+      <button id="logoutBtn">Log out</button>
+    </span>
+  </div>
+
+  <main id="entries"></main>
+
+  <footer>
+    &copy; <span id="y"></span> Wacko.in &middot; <a href="#" id="loginLink">edit</a>
+  </footer>
+
+</div>
+
+<div id="loginBox" class="overlay" hidden>
+  <form id="loginForm" class="card">
+    <h3>Log in to edit</h3>
+    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <p id="loginErr" class="err"></p>
+    <div class="actions">
+      <button type="submit" class="primary">Log in</button>
+      <button type="button" id="loginCancel">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, addDoc, updateDoc, deleteDoc, doc }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ====== PASTE YOUR FIREBASE CONFIG HERE ======
+const firebaseConfig = {
+  apiKey: "AIzaSyAXBt7qMy0phSqGdFHMxgKb4JLf2fUaY_I",
+  authDomain: "wacko-10.firebaseapp.com",
+  projectId: "wacko-10",
+  appId: "1:856981652020:web:59a4d98b8116f9e2dc4061"
+};
+// =============================================
+
+const $ = (id) => document.getElementById(id);
+$("y").textContent = new Date().getFullYear();
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+let toastTimer;
+function flash(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const nowStr = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function fmtDate(s) {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+function fmtTime(s) {
+  const [h, m] = s.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${pad(m)} ${h >= 12 ? "PM" : "AM"}`;
+}
+
+if (firebaseConfig.apiKey.startsWith("PASTE")) {
+  $("entries").append(el("p", "empty", "Firebase isn't connected yet. Paste your config into index.html."));
+} else {
+  start();
+}
+
+function start() {
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const col = collection(db, "entries");
+
+  // Entries from the old static page, imported once with the "Import old entries" button
+  const OLD_ENTRIES = [
+    { date: "2026-12-11", time: "18:57", title: "6.57 pm",
+      body: "glad you it till here\n\nmujhe kya likhna h" },
+    { date: "2026-12-17", time: "18:02", title: "6.02 pm",
+      body: "two cycles\n\nlove, knowledge/work, create/\n\nlust, greed, logic" },
+    { date: "2026-12-17", time: "18:03", title: "6.03 pm",
+      body: "belief and focus does not exist together" },
+    { date: "2026-12-17", time: "19:05", title: "7.05 pm",
+      body: "having a romantic partner gives me a secured feeling.\n\nmight be keeping myself in delusion oh ive someone to have sex with, even though knowing today it wont be." }
+  ];
+  const isImported = (o) => docs.some((d) => d.date === o.date && d.time === o.time && d.title === o.title);
+
+  let docs = [];
+  let editing = false;
+  let drafting = false;
+  const dirty = new Set();   // ids with unsaved edits; live updates wait until these are saved
+
+  function readCard(d) {
+    const a = el("article");
+    const t = el("time", null, `${fmtDate(d.date)} · ${fmtTime(d.time || "00:00")}`);
+    t.setAttribute("datetime", d.date);
+    a.append(t);
+    if (d.title) a.append(el("h2", null, d.title));
+    a.append(el("div", "body", d.body || ""));
+    return a;
+  }
+
+  function editCard(d) {
+    const key = d ? d.id : "new";
+    const a = el("article");
+
+    const row = el("div", "row");
+    const date = el("input"); date.type = "date"; date.value = d ? d.date : todayStr();
+    const time = el("input"); time.type = "time"; time.value = d ? (d.time || "00:00") : nowStr();
+    row.append(date, time);
+
+    const title = el("input", "titlein"); title.type = "text";
+    title.placeholder = "Title (optional)"; title.value = d ? (d.title || "") : "";
+
+    const body = el("textarea");
+    body.placeholder = "Write here…"; body.value = d ? (d.body || "") : "";
+    const grow = () => { body.style.height = "auto"; body.style.height = body.scrollHeight + "px"; };
+
+    [date, time, title, body].forEach((x) => x.addEventListener("input", () => dirty.add(key)));
+    body.addEventListener("input", grow);
+
+    const actions = el("div", "actions");
+    const saveBtn = el("button", "primary", "Save");
+    saveBtn.onclick = () => save(key, { date: date.value, time: time.value, title: title.value, body: body.value }, a);
+    actions.append(saveBtn);
+
+    if (d) {
+      actions.append(el("span", "spacer"));
+      const delBtn = el("button", null, "Delete");
+      delBtn.onclick = async () => {
+        if (!confirm("Delete this entry permanently?")) return;
+        try {
+          await deleteDoc(doc(db, "entries", d.id));
+          dirty.delete(key);
+          a.remove();
+          flash("Deleted.");
+        } catch (e) { flash("Couldn't delete: " + e.message); }
+      };
+      actions.append(delBtn);
+    } else {
+      const cancelBtn = el("button", null, "Cancel");
+      cancelBtn.onclick = () => { drafting = false; dirty.delete("new"); a.remove(); };
+      actions.append(cancelBtn);
+    }
+
+    a.append(row, title, body, actions);
+    requestAnimationFrame(grow);
+    return a;
+  }
+
+  async function save(key, f, node) {
+    if (!f.date) { flash("Pick a date."); return; }
+    const t = f.time || "00:00";
+    const data = {
+      date: f.date,
+      time: t,
+      title: f.title.trim(),
+      body: f.body,
+      ts: new Date(`${f.date}T${t}`).getTime()
+    };
+    try {
+      if (key === "new") {
+        await addDoc(col, data);
+        drafting = false;
+        node.remove();
+      } else {
+        await updateDoc(doc(db, "entries", key), data);
+      }
+      dirty.delete(key);
+      flash("Saved.");
+      if (!dirty.size) render();
+    } catch (e) {
+      flash("Couldn't save: " + e.message);
+    }
+  }
+
+  function render() {
+    const box = $("entries");
+    $("importBtn").hidden = OLD_ENTRIES.every(isImported);
+    box.replaceChildren();
+    if (editing && drafting) box.append(editCard(null));
+    if (!docs.length && !(editing && drafting)) {
+      box.append(el("p", "empty", editing ? "No entries yet. Click “+ New entry”." : "Nothing here yet."));
+    }
+    for (const d of docs) box.append(editing ? editCard(d) : readCard(d));
+  }
+
+  onSnapshot(
+    query(col, orderBy("ts", "desc")),
+    (snap) => {
+      docs = snap.docs.map((x) => ({ id: x.id, ...x.data() }));
+      if (!dirty.size) render();
+    },
+    (err) => flash("Couldn't load entries: " + err.message)
+  );
+
+  onAuthStateChanged(auth, (user) => {
+    editing = !!user;
+    $("adminbar").hidden = !editing;
+    $("loginLink").hidden = editing;
+    if (!editing) { drafting = false; dirty.clear(); }
+    render();
+  });
+
+  $("newBtn").onclick = () => {
+    if (drafting) return;
+    drafting = true;
+    const card = editCard(null);
+    $("entries").prepend(card);
+    card.querySelector("textarea").focus();
+  };
+  $("importBtn").onclick = async () => {
+    const fresh = OLD_ENTRIES.filter((o) => !isImported(o));
+    if (!fresh.length) { flash("Old entries are already imported."); return; }
+    if (!confirm(`Import ${fresh.length} old entries?`)) return;
+    try {
+      for (const o of fresh) {
+        await addDoc(col, { ...o, ts: new Date(`${o.date}T${o.time}`).getTime() });
+      }
+      flash("Imported.");
+    } catch (e) { flash("Couldn't import: " + e.message); }
+  };
+  $("logoutBtn").onclick = () => signOut(auth);
+
+  $("loginLink").onclick = (e) => { e.preventDefault(); $("loginBox").hidden = false; $("email").focus(); };
+  $("loginCancel").onclick = () => { $("loginBox").hidden = true; $("loginErr").textContent = ""; };
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("loginErr").textContent = "";
+    try {
+      await signInWithEmailAndPassword(auth, $("email").value, $("pw").value);
+      $("loginBox").hidden = true;
+      $("pw").value = "";
+    } catch (err) {
+      $("loginErr").textContent = "Login failed. Check your email and password.";
+    }
+  });
+}
+</script>
+</body>
+</html>
